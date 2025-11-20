@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>終極 OX 挑戰賽 (教學版)</title>
+    <style>
+        /* =========================================
+           1. CSS 變數 (主題設定區)
+           教學點：透過變數管理顏色，可以輕鬆製作「換膚」功能
+           ========================================= */
+        :root {
+            /* 預設主題：Cyberpunk 電競風 */
+            --bg-color: #1a1a2e;
+            --container-bg: #16213e;
+            --text-color: #e94560;
+            --accent-color: #0f3460;
+            --cell-bg: #0f3460;
+            --cell-hover: #533483;
+            --x-color: #e94560;
+            --o-color: #4facfe;
+            --win-color: #ffd700;
+            --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* 主題：抹茶拿鐵 (清新風) */
+        [data-theme="matcha"] {
+            --bg-color: #f0f4c3;
+            --container-bg: #ffffff;
+            --text-color: #558b2f;
+            --accent-color: #dce775;
+            --cell-bg: #f9fbe7;
+            --cell-hover: #c5e1a5;
+            --x-color: #558b2f;
+            --o-color: #827717;
+            --win-color: #ffab91;
+        }
+
+        /* 主題：糖果繽紛 (活潑風) */
+        [data-theme="candy"] {
+            --bg-color: #fff0f5;
+            --container-bg: #ffffff;
+            --text-color: #ff69b4;
+            --accent-color: #87cefa;
+            --cell-bg: #e6e6fa;
+            --cell-hover: #ffb6c1;
+            --x-color: #ff1493;
+            --o-color: #9370db;
+            --win-color: #ffd700;
+        }
+
+        /* =========================================
+           2. 全域樣式與排版
+           ========================================= */
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            transition: background-color 0.5s; /* 換主題時的平滑過渡 */
+        }
+
+        .game-container {
+            background-color: var(--container-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transition: background-color 0.5s;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* 控制面板 (下拉選單與狀態) */
+        .controls {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        select, button {
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid var(--accent-color);
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .status-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 10px 0;
+            min-height: 1.5em;
+            color: var(--text-color);
+        }
+
+        /* =========================================
+           3. 棋盤格設計 (CSS Grid)
+           ========================================= */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px auto;
+            max-width: 300px;
+        }
+
+        .cell {
+            background-color: var(--cell-bg);
+            aspect-ratio: 1 / 1; /* 保持正方形 */
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            user-select: none;
+        }
+
+        .cell:hover {
+            background-color: var(--cell-hover);
+            transform: translateY(-2px);
+        }
+
+        .cell.x { color: var(--x-color); }
+        .cell.o { color: var(--o-color); }
+        
+        /* 勝利動畫 */
+        .cell.winner {
+            background-color: var(--win-color) !important;
+            color: #fff !important;
+            animation: pulse 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        /* =========================================
+           4. 計分板與底部按鈕
+           ========================================= */
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 10px;
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+
+        .score-box {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.9rem;
+        }
+
+        .score-num {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn-restart { background-color: var(--accent-color); color: #fff; border: none; }
+        .btn-reset { background-color: transparent; border: 2px solid var(--text-color); }
+        
+        .btn-restart:hover { opacity: 0.9; }
+        .btn-reset:hover { background-color: var(--text-color); color: var(--bg-color); }
+
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>終極 OX 挑戰賽</h1>
+        
+        <div class="controls">
+            <select id="themeSelect" onchange="changeTheme()">
+                <option value="cyber">主題：電競霓虹</option>
+                <option value="matcha">主題：抹茶拿鐵</option>
+                <option value="candy">主題：糖果繽紛</option>
+            </select>
+
+            <select id="modeSelect" onchange="resetAll()">
+                <option value="pvp">玩家 vs 玩家</option>
+                <option value="pvc">玩家 vs 電腦 (AI)</option>
+            </select>
+        </div>
+
+        <div class="status-display" id="statusText">玩家 X 的回合</div>
+
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div class="scoreboard">
+            <div class="score-box">
+                <span>X 獲勝</span>
+                <span id="scoreX" class="score-num">0</span>
+            </div>
+            <div class="score-box">
+                <span>平手</span>
+                <span id="scoreDraw" class="score-num">0</span>
+            </div>
+            <div class="score-box">
+                <span>O 獲勝</span>
+                <span id="scoreO" class="score-num">0</span>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn-restart" onclick="restartRound()">下一局</button>
+            <button class="btn-reset" onclick="resetAll()">重置戰績</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ======================================================
+         * JavaScript 邏輯區
+         * 教學重點：狀態管理、事件監聽、LocalStorage、簡單 AI
+         * ======================================================
+         */
+
+        // 1. 遊戲狀態變數
+        let boardState = ["", "", "", "", "", "", "", "", ""]; // 儲存 9 格的狀態
+        let currentPlayer = "X"; // 當前玩家
+        let gameActive = true;   // 遊戲是否進行中
+        let gameMode = "pvp";    // 'pvp' 或 'pvc'
+        
+        // 勝利條件組合 (0-8 代表格子索引)
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // 橫向
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // 縱向
+            [0, 4, 8], [2, 4, 6]             // 斜向
+        ];
+
+        // DOM 元素選取
+        const statusText = document.getElementById('statusText');
+        const cells = document.querySelectorAll('.cell');
+        const scoreXEl = document.getElementById('scoreX');
+        const scoreOEl = document.getElementById('scoreO');
+        const scoreDrawEl = document.getElementById('scoreDraw');
+        const modeSelect = document.getElementById('modeSelect');
+
+        // 2. 初始化：從 LocalStorage 讀取戰績
+        // 教學點：localStorage 只能存字串，所以物件要用 JSON.parse/stringify 轉換
+        let scores = JSON.parse(localStorage.getItem('oxGameScores')) || { x: 0, o: 0, draw: 0 };
+        updateScoreDisplay();
+
+        // 綁定點擊事件
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+
+        /* ==================== 核心遊戲邏輯 ==================== */
+
+        function handleCellClick(event) {
+            const clickedCell = event.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            // 如果格子已有值 或 遊戲已結束，則不反應
+            if (boardState[clickedCellIndex] !== "" || !gameActive) {
+                return;
+            }
+
+            // 玩家移動
+            updateCell(clickedCell, clickedCellIndex);
+            checkResult();
+
+            // 如果是電腦模式，且遊戲還沒結束，且輪到 O (電腦)
+            if (gameMode === 'pvc' && gameActive && currentPlayer === 'O') {
+                // 稍微延遲，讓感覺比較像在思考
+                setTimeout(computerMove, 400);
+            }
+        }
+
+        function updateCell(cell, index) {
+            boardState[index] = currentPlayer;
+            cell.innerText = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase()); // 加入樣式類別 .x 或 .o
+            
+            // 播放音效
+            playSound(currentPlayer === 'X' ? 'high' : 'low');
+        }
+
+        function switchPlayer() {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusText.innerText = `輪到玩家 ${currentPlayer}`;
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            let winPattern = [];
+
+            // 檢查所有勝利組合
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (boardState[a] === '' || boardState[b] === '' || boardState[c] === '') {
+                    continue;
+                }
+                if (boardState[a] === boardState[b] && boardState[b] === boardState[c]) {
+                    roundWon = true;
+                    winPattern = [a, b, c];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                endGame(false, winPattern);
+                return;
+            }
+
+            // 檢查平手 (沒有空位了)
+            if (!boardState.includes("")) {
+                endGame(true, []);
+                return;
+            }
+
+            // 遊戲繼續，換人
+            switchPlayer();
+        }
+
+        function endGame(isDraw, winPattern) {
+            gameActive = false;
+            if (isDraw) {
+                statusText.innerText = "平手！再來一局吧！";
+                scores.draw++;
+                playSound('draw');
+            } else {
+                statusText.innerText = `恭喜！玩家 ${currentPlayer} 獲勝！`;
+                scores[currentPlayer.toLowerCase()]++;
+                highlightWinner(winPattern);
+                playSound('win');
+            }
+            saveScores();
+            updateScoreDisplay();
+        }
+
+        /* ==================== 電腦 AI 邏輯 (聰明版) ==================== */
+        // 教學點：可以解釋「防守」與「進攻」的概念
+        function computerMove() {
+            if (!gameActive) return;
+
+            let moveIndex = -1;
+
+            // 1. 進攻：檢查電腦 (O) 是否差一步就贏
+            moveIndex = findBestMove("O");
+            
+            // 2. 防守：如果不能贏，檢查玩家 (X) 是否差一步就贏，要擋住
+            if (moveIndex === -1) {
+                moveIndex = findBestMove("X");
+            }
+
+            // 3. 隨機：如果都不需要，就隨機選一個空位
+            if (moveIndex === -1) {
+                const emptyIndices = boardState.map((val, idx) => val === "" ? idx : null).filter(val => val !== null);
+                const randomIndex = Math.floor(Math.random() * emptyIndices.length);
+                moveIndex = emptyIndices[randomIndex];
+            }
+
+            // 執行電腦移動
+            const cell = document.querySelector(`.cell[data-index='${moveIndex}']`);
+            updateCell(cell, moveIndex);
+            checkResult();
+        }
+
+        // 輔助函數：找出某個玩家只差一步就連線的位置
+        function findBestMove(player) {
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                const line = [boardState[a], boardState[b], boardState[c]];
+                const countPlayer = line.filter(val => val === player).length;
+                const countEmpty = line.filter(val => val === "").length;
+
+                if (countPlayer === 2 && countEmpty === 1) {
+                    // 找到那個空位
+                    if (boardState[a] === "") return a;
+                    if (boardState[b] === "") return b;
+                    if (boardState[c] === "") return c;
+                }
+            }
+            return -1;
+        }
+
+        /* ==================== 輔助功能 ==================== */
+
+        function highlightWinner(pattern) {
+            pattern.forEach(index => {
+                cells[index].classList.add('winner');
+            });
+        }
+
+        function restartRound() {
+            gameActive = true;
+            currentPlayer = "X";
+            boardState = ["", "", "", "", "", "", "", "", ""];
+            statusText.innerText = "玩家 X 的回合";
+            cells.forEach(cell => {
+                cell.innerText = "";
+                cell.classList.remove('x', 'o', 'winner');
+            });
+        }
+
+        function resetAll() {
+            // 清除分數
+            scores = { x: 0, o: 0, draw: 0 };
+            saveScores();
+            updateScoreDisplay();
+            
+            // 檢查模式
+            gameMode = modeSelect.value;
+            
+            // 重開一局
+            restartRound();
+        }
+
+        function saveScores() {
+            // 將物件轉為字串存入瀏覽器
+            localStorage.setItem('oxGameScores', JSON.stringify(scores));
+        }
+
+        function updateScoreDisplay() {
+            scoreXEl.innerText = scores.x;
+            scoreOEl.innerText = scores.o;
+            scoreDrawEl.innerText = scores.draw;
+        }
+
+        // 換膚功能
+        function changeTheme() {
+            const theme = document.getElementById('themeSelect').value;
+            // 設定 data-theme 屬性，CSS 會根據這個屬性改變變數
+            if (theme === 'cyber') {
+                document.documentElement.removeAttribute('data-theme');
+            } else {
+                document.documentElement.setAttribute('data-theme', theme);
+            }
+        }
+
+        /* ==================== 音效產生器 (Web Audio API) ==================== */
+        // 教學點：這是瀏覽器內建的合成器，不需要 mp3 檔案
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'high') {
+                // X 下棋聲音 (高音)
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+            } else if (type === 'low') {
+                // O 下棋聲音 (低音)
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.1);
+            } else if (type === 'win') {
+                // 勝利音效 (三連音)
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+                oscillator.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
+                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.5);
+                return;
+            } else if (type === 'draw') {
+                // 平手音效 (降調)
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+                oscillator.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+            }
+
+            // 設定音量淡出
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.1);
+        }
+
+    </script>
+</body>
+</html>
